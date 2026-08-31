@@ -66,6 +66,9 @@ login:
   path: https://foro.unionfansub.com/member.php?action=login
   method: form
   form: form[action="member.php"]
+  headers:
+    # site returns an empty 403 to non-browser User-Agents
+    User-Agent: ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"]
   inputs:
     username: "{{ .Config.username }}"
     password: "{{ .Config.password }}"
@@ -81,6 +84,20 @@ login:
 search:
   paths:
     - path: browse.php
+  headers:
+    User-Agent: ["Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:153.0) Gecko/20100101 Firefox/153.0"]
+  # the site ORs unquoted words over title+description (junk results, real
+  # matches paginated away); wrapping the whole query in double quotes turns
+  # it into an order-independent AND. Season/ep tokens are stripped: site
+  # titles never contain them (they use Temporada, converted to SXX below).
+  keywordsfilters:
+    - name: re_replace
+      args: ["(?i)\\bS\\d{1,3}(E\\d{1,4})?\\b", ""]
+    - name: re_replace
+      args: ["\\s+", " "]
+    - name: trim
+    - name: re_replace
+      args: ["^(.+)$", "\"$1\""]
   inputs:
     $raw: "{{ range .Categories }}&c{{.}}=1{{end}}"
     # 0 active, 1 incldead, 2 onlydead
